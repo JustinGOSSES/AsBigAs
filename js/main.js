@@ -242,32 +242,55 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    getLatestNearestAsteroid()
-        .then(result => {
-            asteroidData = result;
-            loadThingsAndPopulateDropdown(asteroidData, closestThingResultDiv);
-            output.innerHTML = `
-                <div class="asteroid-info">
-                    <h2>Nearest Asteroid Today</h2>
-                    <p><strong>Name:</strong> ${result.name}</p>
-                    <p><strong>Date:</strong> ${result.date}</p>
-                    <p><strong>Why:</strong> ${result.why}</p>
-                    <p><strong>Min Diameter (km):</strong> ${result.min_diameter_km.toFixed(3)} km (${(result.min_diameter_km * 1000).toFixed(0)} m)</p>
-                    <p><strong>Max Diameter (km):</strong> ${result.max_diameter_km.toFixed(3)} km (${(result.max_diameter_km * 1000).toFixed(0)} m)</p>
-                    <p><strong>Miss Distance (km):</strong> ${Math.round(Number(result.miss_distance_km))} km</p>
-                    <p><strong>Link to more information</strong>: <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${result.data.id}" target="_blank">Jet Propulsion Laboratory's Small-Body Database</a></p>
-                </div>
-            `;
-            
-        })
-        .catch(err => {
-            output.innerHTML = `<p style="color:red;">Error: ${err.message}</p>`;
-        });
+    // Check for a SPKID in the URL query string, e.g. ?SPKID=54629847
+    const urlAsteroidId = new URLSearchParams(window.location.search).get('SPKID');
 
-    // If thingsList is loaded, show closest thing
-            if (thingsList.length > 0) {
-                showClosestThing(asteroidData, thingsList, closestThingResultDiv);
-            }
+    if (urlAsteroidId) {
+        setMode('specific');
+        asteroidIdInput.value = urlAsteroidId;
+        output.innerHTML = '<p>Loading asteroid data…</p>';
+        getAsteroidById(urlAsteroidId)
+            .then(result => {
+                asteroidData = result;
+                loadThingsAndPopulateDropdown(asteroidData, closestThingResultDiv);
+                output.innerHTML = `
+                    <div class="asteroid-info">
+                        <h2>Asteroid: ${result.name}</h2>
+                        <p><strong>Date:</strong> ${result.date}</p>
+                        <p><strong>Why:</strong> ${result.why}</p>
+                        <p><strong>Min Diameter (km):</strong> ${result.min_diameter_km.toFixed(3)} km (${(result.min_diameter_km * 1000).toFixed(0)} m)</p>
+                        <p><strong>Max Diameter (km):</strong> ${result.max_diameter_km.toFixed(3)} km (${(result.max_diameter_km * 1000).toFixed(0)} m)</p>
+                        <p><strong>Link to more information</strong>: <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${urlAsteroidId}" target="_blank">Jet Propulsion Laboratory's Small-Body Database</a></p>
+                    </div>
+                `;
+            })
+            .catch(err => {
+                output.innerHTML = `<p style="color:red;">Asteroid not found for ID "${urlAsteroidId}". Please check the ID and try again.<br>Error details: ${err.message}</p>`;
+                closestThingResultDiv.innerHTML = '';
+                comparisonDiv.innerHTML = '';
+            });
+    } else {
+        getLatestNearestAsteroid()
+            .then(result => {
+                asteroidData = result;
+                loadThingsAndPopulateDropdown(asteroidData, closestThingResultDiv);
+                output.innerHTML = `
+                    <div class="asteroid-info">
+                        <h2>Nearest Asteroid Today</h2>
+                        <p><strong>Name:</strong> ${result.name}</p>
+                        <p><strong>Date:</strong> ${result.date}</p>
+                        <p><strong>Why:</strong> ${result.why}</p>
+                        <p><strong>Min Diameter (km):</strong> ${result.min_diameter_km.toFixed(3)} km (${(result.min_diameter_km * 1000).toFixed(0)} m)</p>
+                        <p><strong>Max Diameter (km):</strong> ${result.max_diameter_km.toFixed(3)} km (${(result.max_diameter_km * 1000).toFixed(0)} m)</p>
+                        <p><strong>Miss Distance (km):</strong> ${Math.round(Number(result.miss_distance_km))} km</p>
+                        <p><strong>Link to more information</strong>: <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${result.data.id}" target="_blank">Jet Propulsion Laboratory's Small-Body Database</a></p>
+                    </div>
+                `;
+            })
+            .catch(err => {
+                output.innerHTML = `<p style="color:red;">Error: ${err.message}</p>`;
+            });
+    }
 
     // Update comparison when either dropdown changes
     function updateComparison() {
